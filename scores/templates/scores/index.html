@@ -1,0 +1,151 @@
+<!-- Updated base HTML with Profile Button -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Live Football Scores</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #ff9a9e 0%, #a18cd1 100%);
+            min-height: 100vh;
+            background-attachment: fixed;
+            background-size: cover;
+        }
+        .navbar {
+            background: linear-gradient(135deg, #ffe4ec 0%, #f3e7ff 100%);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        .navbar-brand {
+            font-weight: bold;
+            color: #a18cd1 !important;
+        }
+        .score-container {
+            max-width: 1200px;
+            margin: auto;
+        }
+        iframe {
+            border-radius: 12px;
+            box-shadow: 0 6px 18px rgba(0,0,0,0.2);
+        }
+        .card {
+            border-radius: 1rem;
+            background: linear-gradient(135deg, #fff0f6 0%, #f8e1ff 100%);
+            box-shadow: 0 6px 18px rgba(0,0,0,0.15);
+        }
+        .card-header {
+            font-weight: bold;
+        }
+        .bg-primary { background-color: #ff9a9e !important; }
+        .bg-secondary { background-color: #a18cd1 !important; }
+        .btn-success { background-color: #ff9a9e; border: none; }
+        .btn-success:hover { background-color: #a18cd1; }
+        .btn-outline-primary { color: #a18cd1; border-color: #a18cd1; }
+        .btn-outline-primary:hover { background-color: #a18cd1; color: #fff; }
+        .btn-outline-danger { border-color: #ff9a9e; color: #ff9a9e; }
+        .btn-outline-danger:hover { background-color: #ff9a9e; color: #fff; }
+        .form-control {
+            border-radius: 0.75rem;
+            border: none;
+            padding: 0.75rem;
+            background: linear-gradient(135deg, #fff0f6 0%, #f8e1ff 100%);
+            box-shadow: inset 0 1px 4px rgba(0,0,0,0.1);
+        }
+        .form-control:focus {
+            outline: none;
+            box-shadow: 0 0 6px #a18cd1;
+        }
+    </style>
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="navbar navbar-expand-lg mb-4">
+    <div class="container">
+        <a class="navbar-brand" href="#">Live Scores</a>
+        <div class="ms-auto d-flex align-items-center">
+            {% if user.is_authenticated %}
+                <span class="me-3 text-dark">Hello, {{ user.username }}</span>
+                <a href="{% url 'scores:profile' %}" class="btn btn-outline-primary btn-sm me-2">Profile</a>
+                <form method="post" action="/accounts/logout/" style="display:inline;">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-outline-danger btn-sm">Logout</button>
+                </form>
+            {% else %}
+                <a href="/accounts/login/" class="btn btn-outline-primary btn-sm">Login</a>
+            {% endif %}
+        </div>
+    </div>
+</nav>
+
+<!-- Main Content -->
+<div class="score-container">
+    {% if user.is_authenticated %}
+        <div class="card mb-4">
+            <div class="card-body p-0">
+                <iframe src="https://www.scorebat.com/embed/livescore/?token=YOUR_TOKEN"
+                        width="100%" height="760" allowfullscreen allow="autoplay; fullscreen"></iframe>
+            </div>
+        </div>
+
+        <!-- Prediction Box -->
+        <div class="card mb-4">
+            <div class="card-header bg-primary text-white">Predict Scores</div>
+            <div class="card-body">
+                <form method="post" action="{% url 'scores:predict_score' %}">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label for="match" class="form-label">Select Match</label>
+                        <input type="text" class="form-control" id="match" name="match" placeholder="e.g. Team A vs Team B" required>
+                    </div>
+                    <div class="row">
+                        <div class="col">
+                            <input type="number" class="form-control" name="score_team_a" placeholder="Team A Score" min="0" required>
+                        </div>
+                        <div class="col">
+                            <input type="number" class="form-control" name="score_team_b" placeholder="Team B Score" min="0" required>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-success mt-3">Submit Prediction</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Show User Predictions -->
+        <div class="card mb-4">
+            <div class="card-header bg-secondary text-white">Your Predictions</div>
+            <div class="card-body">
+                {% if predictions %}
+                    <ul class="list-group">
+                        {% for p in predictions %}
+                            <li class="list-group-item">
+                                <strong>{{ p.match }}</strong> → {{ p.score_team_a }} : {{ p.score_team_b }}
+                                <span class="text-muted small"> ({{ p.created_at|date:"M d, Y H:i" }})</span>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p class="text-muted">No predictions yet.</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <script>
+            (function(d, s, id) {
+                var js, fjs = d.getElementsByTagName(s)[0];
+                if (d.getElementById(id)) return;
+                js = d.createElement(s); js.id = id;
+                js.src = 'https://www.scorebat.com/embed/embed.js?v=arrv';
+                fjs.parentNode.insertBefore(js, fjs);
+            }(document, 'script', 'scorebat-jssdk'));
+        </script>
+    {% else %}
+        <div class="alert alert-warning text-center">
+            Please <a href="/accounts/login/">login</a> to view live football scores and predict results.
+        </div>
+    {% endif %}
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
